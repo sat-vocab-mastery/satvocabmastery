@@ -8,8 +8,8 @@ Adaptive vocabulary practice for the Digital SAT®: sentence completions, words-
 
 ## Features
 
-- **Adaptive practice queue** — missed words resurface on a Leitner-style spaced-repetition schedule until answered correctly across multiple contexts.
-- **Two question formats** — sentence completion and words-in-context, drawn from original example sentences.
+- **Adaptive practice queue** — words return after about 1, 3 and 7 days, then at growing gaps (up to 180 days). Gaps depend on how well each student remembers each word, missed words return next session, and mastered words get occasional retention checks.
+- **Two question formats** — sentence completion and words-in-context, drawn from original example sentences, with wrong answers reviewed by hand for each word (`src/data/distractors.ts`).
 - **Three syllabus tiers** — High Frequency, Medium Frequency, and Hard & Rare, plus a full searchable glossary.
 - **2-minute daily sprint** — a short, low-commitment session for daily streaks.
 - **Progress dashboard** — accuracy, streaks, and a saved-errors deck for targeted review.

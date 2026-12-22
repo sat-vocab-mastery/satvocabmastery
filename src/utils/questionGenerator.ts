@@ -1,4 +1,5 @@
 import { VocabWord, VOCAB_LIST } from '../data/vocabList.ts';
+import { REVIEWED_DISTRACTORS } from '../data/distractors.ts';
 import { getNextSentenceIndex } from './srsEngine.ts';
 
 export type QuestionType = 'sentence-completion' | 'words-in-context';
@@ -7,6 +8,8 @@ export interface QuestionOption {
   id: string; // 'A' | 'B' | 'C' | 'D'
   text: string;
   isCorrect: boolean;
+  /** Glossary word this choice stands for (its definition is what's shown in words-in-context) */
+  word: string;
 }
 
 export interface SentenceParts {
@@ -20,6 +23,7 @@ export interface QuestionItem {
   type: QuestionType;
   word: VocabWord;
   rawSentence: string;
+  sentenceIndex: number;
   formattedSentenceHtml: string;
   sentenceParts: SentenceParts;
   prompt: string;
@@ -315,7 +319,9 @@ const SEMANTIC_CLUSTERS: string[][] = [
     'innocuous',
   ],
   // Adjectives: stingy / greedy / wasteful / showy
-  ['frugal', 'parsimonious', 'prodigal', 'ostentatious', 'lucrative', 'ornamental'],
+  ['frugal', 'parsimonious'],
+  ['prodigal', 'ostentatious'],
+  ['ornamental', 'ostentatious'],
   // Adjectives: harmful / hostile / rude / divisive / rebellious
   [
     'antagonistic',
@@ -329,7 +335,6 @@ const SEMANTIC_CLUSTERS: string[][] = [
     'pejorative',
     'pernicious',
     'subversive',
-    'obsequious',
   ],
   // Adjectives: weak / uncertain / small / scant / lacking / disconnected
   [
@@ -367,23 +372,8 @@ const SEMANTIC_CLUSTERS: string[][] = [
     'cumulative',
   ],
   // Adjectives: dull / tired / passive / unwilling / overly dreamy
-  [
-    'apathetic',
-    'lethargic',
-    'complacent',
-    'pensive',
-    'reluctant',
-    'quixotic',
-    'notional',
-    'didactic',
-    'inadvertent',
-    'premeditated',
-    'immature',
-    'insurmountable',
-    'ineffable',
-    'veritable',
-    'susceptible',
-  ],
+  ['apathetic', 'lethargic', 'complacent'],
+  ['quixotic', 'notional'],
   // Cross-cluster adjective overlaps
   ['tacit', 'implicit'],
   ['skeptical', 'dubious', 'cynical', 'wary'],
@@ -414,7 +404,7 @@ const SEMANTIC_CLUSTERS: string[][] = [
   // Nouns: theory / guess / inference / paradox
   ['conjecture', 'supposition', 'implication', 'paradox', 'anomaly', 'discrepancy'],
   // Nouns: people / roles / flattery
-  ['delegate', 'proponent', 'proxy', 'iconoclast', 'sycophant'],
+  ['delegate', 'proxy'],
   // Nouns: speech / honesty / insight / restraint / feelings
   [
     'acumen',
@@ -513,14 +503,15 @@ function extractContentStems(definition: string): string[] {
     .map((tok) => tok.slice(0, 5));
 }
 
+/** Listed together as synonyms or near-synonyms. */
+export function areListedSynonyms(a: VocabWord, b: VocabWord): boolean {
+  const groupsA = CLUSTER_LOOKUP.get(a.word.toLowerCase());
+  const groupsB = CLUSTER_LOOKUP.get(b.word.toLowerCase());
+  return Boolean(groupsA && groupsB && [...groupsA].some((g) => groupsB.has(g)));
+}
+
 export function areSemanticallyTooClose(a: VocabWord, b: VocabWord): boolean {
-  const clustersA = CLUSTER_LOOKUP.get(a.word.toLowerCase());
-  const clustersB = CLUSTER_LOOKUP.get(b.word.toLowerCase());
-  if (clustersA && clustersB) {
-    for (const idx of clustersA) {
-      if (clustersB.has(idx)) return true;
-    }
-  }
+  if (areListedSynonyms(a, b)) return true;
 
   const stemsA = new Set(extractContentStems(a.definition));
   const stemsB = extractContentStems(b.definition);
@@ -529,6 +520,13 @@ export function areSemanticallyTooClose(a: VocabWord, b: VocabWord): boolean {
   }
 
   return false;
+}
+
+const BLANK = '_______________';
+
+/** "an ____" would give away that the answer starts with a vowel, so show "a(n) ____". */
+function neutralizeArticle(blanked: string): string {
+  return blanked.replace(/\b(a)n? (?=_{3,})/i, '$1(n) ');
 }
 
 /**
@@ -541,7 +539,7 @@ export function blankOutWord(sentence: string, word: string): { blanked: string;
   const exactMatch = sentence.match(exactRegex);
   if (exactMatch) {
     return {
-      blanked: sentence.replace(exactMatch[0], '_______________'),
+      blanked: neutralizeArticle(sentence.replace(exactRegex, BLANK)),
       matched: exactMatch[0],
     };
   }
@@ -553,7 +551,7 @@ export function blankOutWord(sentence: string, word: string): { blanked: string;
   const suffixMatch = sentence.match(suffixRegex);
   if (suffixMatch) {
     return {
-      blanked: sentence.replace(suffixMatch[0], '_______________'),
+      blanked: neutralizeArticle(sentence.replace(suffixRegex, BLANK)),
       matched: suffixMatch[0],
     };
   }
@@ -656,7 +654,33 @@ export function hasSimilarDefinitionLength(a: VocabWord, b: VocabWord): boolean 
 export interface DistractorOptions {
   /** Prefer distractors whose definitions are about as long as the target's (for words-in-context). */
   matchDefinitionLength?: boolean;
+  /** Words this student has picked by mistake before → how often; one is offered again */
+  confusions?: Record<string, number>;
+  /** Skip the reviewed lists and choose by rule only */
+  ignoreReviewed?: boolean;
   random?: () => number;
+}
+
+/** Wrong answers checked by hand against the word's own sentences (see data/distractors.ts). */
+function getReviewedDistractors(targetWord: VocabWord, allWords: VocabWord[]): VocabWord[] {
+  const names = REVIEWED_DISTRACTORS[targetWord.word.toLowerCase()];
+  if (!names) return [];
+  const wanted = new Set(names);
+  return allWords.filter((w) => w.id !== targetWord.id && wanted.has(w.word.toLowerCase()));
+}
+
+/** Take 3, avoiding two that mean the same thing (both could be crossed out together). */
+function pickThreeDistinct(candidates: VocabWord[]): VocabWord[] {
+  const picked: VocabWord[] = [];
+  for (const candidate of candidates) {
+    if (picked.length === 3) break;
+    if (!picked.some((existing) => areListedSynonyms(existing, candidate))) picked.push(candidate);
+  }
+  for (const candidate of candidates) {
+    if (picked.length === 3) break;
+    if (!picked.includes(candidate)) picked.push(candidate);
+  }
+  return picked;
 }
 
 /**
@@ -673,6 +697,19 @@ export function getDistractorWords(
   options: DistractorOptions = {},
 ): VocabWord[] {
   const random = options.random ?? Math.random;
+
+  if (!options.ignoreReviewed) {
+    const reviewed = shuffle(getReviewedDistractors(targetWord, allWords), random);
+    if (reviewed.length >= 3) {
+      // Put the student's own most frequent mix-up first, so it is tested until it's sorted out
+      const missedAs = (w: VocabWord) => options.confusions?.[w.word.toLowerCase()] ?? 0;
+      const worst = reviewed.reduce((a, b) => (missedAs(b) > missedAs(a) ? b : a));
+      return pickThreeDistinct(
+        missedAs(worst) > 0 ? [worst, ...reviewed.filter((w) => w !== worst)] : reviewed,
+      );
+    }
+  }
+
   const samePosSafe = allWords.filter(
     (w) =>
       w.id !== targetWord.id &&
@@ -727,6 +764,7 @@ export function generateQuestion(
   type: QuestionType,
   lastSentenceIdx?: number,
   allWords: VocabWord[] = VOCAB_LIST,
+  confusions?: Record<string, number>,
 ): QuestionItem {
   // Rotate sentence to ensure variety
   const sIndex = getNextSentenceIndex(targetWord.sentences.length, lastSentenceIdx);
@@ -734,6 +772,7 @@ export function generateQuestion(
 
   const distractorWords = getDistractorWords(targetWord, allWords, {
     matchDefinitionLength: type === 'words-in-context',
+    confusions,
   });
 
   let prompt = '';
@@ -784,6 +823,7 @@ export function generateQuestion(
     id: letters[i],
     text: opt.text,
     isCorrect: opt.isCorrect,
+    word: (opt.distractorRef ?? targetWord).word.toLowerCase(),
   }));
 
   const correctOption = options.find((o) => o.isCorrect)!;
@@ -806,6 +846,7 @@ export function generateQuestion(
     type,
     word: targetWord,
     rawSentence,
+    sentenceIndex: sIndex,
     formattedSentenceHtml,
     sentenceParts,
     prompt,

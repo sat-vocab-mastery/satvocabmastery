@@ -16,7 +16,7 @@ import {
   highlightWord,
   generateQuestion,
   getDistractorWords,
-  areSemanticallyTooClose,
+  areListedSynonyms,
 } from './questionGenerator.ts';
 import { VOCAB_LIST } from '../data/vocabList.ts';
 
@@ -43,18 +43,16 @@ test('SRS: Wrong answer resets consecutive correct and sets status to learning',
   assert.equal(wrongAttempt.lastErrorContext.userAnswer, 'augment');
 });
 
-test('SRS: Three consecutive correct answers transitions word to mastered (retired)', () => {
+test('SRS: three correct answers at spaced reviews master a word', () => {
   const wordId = 'high_1_abate';
-  let state = recordAnswer(undefined, wordId, true);
+  let now = new Date(2026, 0, 5, 18, 0).getTime();
+  let state = recordAnswer(undefined, wordId, true, undefined, now);
   assert.equal(state.status, 'reviewing');
-  assert.equal(state.consecutiveCorrect, 1);
-
-  state = recordAnswer(state, wordId, true);
-  assert.equal(state.status, 'reviewing');
-  assert.equal(state.consecutiveCorrect, 2);
-
-  state = recordAnswer(state, wordId, true);
-  assert.equal(state.status, 'mastered');
+  for (const expected of ['reviewing', 'mastered']) {
+    now = state.nextReviewAt!;
+    state = recordAnswer(state, wordId, true, undefined, now);
+    assert.equal(state.status, expected);
+  }
   assert.equal(state.consecutiveCorrect, MASTERY_CONSECUTIVE_REQUIRED);
 });
 
@@ -104,7 +102,7 @@ test('Question generator creates 4 distinct options with 1 objective answer acro
     for (const d of distractors) {
       assert.equal(d.pos, target.pos, `${target.id} distractor ${d.id} must match POS`);
       assert.equal(
-        areSemanticallyTooClose(target, d),
+        areListedSynonyms(target, d),
         false,
         `${target.id} paired with close synonym ${d.id}`,
       );
@@ -147,6 +145,7 @@ test('Queue selector prioritizes learning and missed words first', () => {
       timesIncorrect: 0,
       timesTested: 3,
       consecutiveCorrect: 3,
+      nextReviewAt: Date.now() + 5 * 86_400_000,
     },
   };
 
@@ -154,7 +153,7 @@ test('Queue selector prioritizes learning and missed words first', () => {
   assert.equal(queue[0].id, VOCAB_LIST[0].id, 'Failed word must be at top of queue');
   assert.ok(
     !queue.some((w) => w.id === VOCAB_LIST[1].id),
-    'Mastered word must be excluded from active queue by default',
+    'Mastered word must stay out until its retention check is due',
   );
 });
 

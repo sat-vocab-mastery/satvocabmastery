@@ -74,7 +74,7 @@ export const PracticeResults: React.FC<PracticeResultsProps> = ({
           </div>
 
           <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-            <span className="text-xs text-slate-700 block font-medium">Mastered &amp; Retired</span>
+            <span className="text-xs text-slate-700 block font-medium">Newly mastered</span>
             <span className="text-3xl font-extrabold text-emerald-600 tabular-nums">
               +{masteredWords.length}
             </span>
@@ -101,7 +101,7 @@ export const PracticeResults: React.FC<PracticeResultsProps> = ({
             <div className="space-y-1.5">
               <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                Newly Mastered &amp; Retired from Active Rotation:
+                Newly mastered (we'll check them again next week):
               </span>
               <div className="flex flex-wrap gap-2 pt-1">
                 {masteredWords.map((w) => (
@@ -121,7 +121,7 @@ export const PracticeResults: React.FC<PracticeResultsProps> = ({
             <div className="space-y-1.5 pt-2 border-t border-slate-200">
               <span className="text-xs font-semibold text-rose-700 flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4 text-rose-600" />
-                Kept in Active Rotation &amp; Saved to Incorrect Deck:
+                Coming back next session:
               </span>
               <div className="flex flex-wrap gap-2 pt-1">
                 {incorrectWords.map((w) => (

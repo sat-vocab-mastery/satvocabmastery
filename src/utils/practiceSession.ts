@@ -28,7 +28,9 @@ export function selectSessionWords(
     pool = selectNextWordsQueue(allWords, progressMap, count, { tier });
   }
 
-  return pool.length > 0 ? pool : allWords.slice(0, count);
+  if (pool.length > 0) return pool;
+  // Everything in this tier is mastered and nothing is due: practice what's due soonest
+  return selectNextWordsQueue(allWords, progressMap, count, { tier, includeMastered: true });
 }
 
 /** Which question format to use for the i-th word of a session. */
@@ -58,6 +60,7 @@ export function buildSessionQuestions(
       getQuestionTypeForMode(mode, i),
       progressMap[word.id]?.lastSentenceIndex,
       allWords,
+      progressMap[word.id]?.confusions,
     ),
   );
 }

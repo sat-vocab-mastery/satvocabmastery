@@ -10,7 +10,15 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { VocabWord } from '../data/vocabList.ts';
-import { WordProgress, recordAnswer } from '../utils/srsEngine.ts';
+import {
+  WordProgress,
+  recordAnswer,
+  getAnswerOutcome,
+  describeNextReview,
+  getTopConfusion,
+  type AnswerOutcome,
+} from '../utils/srsEngine.ts';
+import { trackAnswer } from '../lib/answerTracking.ts';
 import type { QuestionItem } from '../utils/questionGenerator.ts';
 import { TestSessionResult } from '../utils/storage.ts';
 import { getPracticeKeyAction } from '../utils/practiceKeys.ts';
@@ -94,6 +102,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   // Guest sign-up invitations (after the 5th answer and on the results screen); "Not now" snoozes all of them
   const signupSnooze = useSignupPromptSnooze();
   const showSignupPrompt = Boolean(onRequestSignUp) && !signupSnooze.isSnoozed;
+
+  const [answerOutcome, setAnswerOutcome] = useState<AnswerOutcome | null>(null);
 
   const submitHandlerRef = useRef<() => void>(() => {});
   const nextHandlerRef = useRef<() => void>(() => {});
@@ -210,7 +220,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       userAnswer: chosenOption ? chosenOption.text : '(Timeout / Unanswered)',
       correctAnswer:
         currentQ.type === 'sentence-completion' ? currentQ.word.word : currentQ.word.definition,
+      chosenWord: chosenOption?.word,
+      sentenceIndex: currentQ.sentenceIndex,
     });
+    const outcome = getAnswerOutcome(currentProg, updatedProg, isCorrect);
+    setAnswerOutcome(outcome);
+    trackAnswer(currentQ, chosenOption?.id ?? null, outcome, currentProg);
 
     const newMap = {
       ...progressMap,
@@ -222,7 +237,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     const newMastered = [...sessionResults.masteredWords];
 
     if (isCorrect) {
-      if (updatedProg.status === 'mastered') {
+      if (outcome === 'mastered') {
         newMastered.push(currentQ.word);
         try {
           confetti({
@@ -317,7 +332,17 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     const isChosenOptionCorrect =
       isAnswerSubmitted && selectedOptionId === currentQ.correctOptionId;
     const progressForWord = progressMap[currentQ.word.id];
-    const consecutive = progressForWord?.consecutiveCorrect || 0;
+    const nextReview = progressForWord ? describeNextReview(progressForWord) : 'today';
+    const mixUp = getTopConfusion(progressForWord);
+    const outcomeMessage: Record<AnswerOutcome, string> = {
+      mastered: `✓ Mastered! We'll check you still remember it ${nextReview}`,
+      retained: `✓ Still remembered! Next check ${nextReview}`,
+      recovered: `✓ Recovered a word you'd forgotten · Next review ${nextReview}`,
+      advanced: `${progressForWord?.consecutiveCorrect || 1} of 3 spaced reviews done · Next review ${nextReview}`,
+      'practiced-early': `Extra practice · Its next review is still ${nextReview}`,
+      forgotten: 'You knew this one before · It returns next session, with shorter gaps',
+      missed: 'Saved in Error Deck · It returns next session with a different sentence',
+    };
 
     return (
       <div
@@ -580,20 +605,23 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                             }".`}
                       </p>
                       <div className="pt-1">
-                        {isChosenOptionCorrect ? (
-                          progressForWord?.status === 'mastered' ? (
-                            <span className="text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-md font-semibold inline-block">
-                              ✓ Mastered &amp; Retired from Active Rotation!
-                            </span>
-                          ) : (
-                            <span className="text-emerald-800 bg-emerald-100/70 px-2 py-0.5 rounded-md font-medium inline-block">
-                              Advanced to Reviewing ({consecutive}/3 consecutive correct)
-                            </span>
-                          )
-                        ) : (
-                          <span className="text-rose-800 bg-rose-100 px-2 py-0.5 rounded-md font-semibold inline-block">
-                            Saved in Error Deck · Will retest with fresh passage
+                        {answerOutcome && (
+                          <span
+                            data-testid="answer-outcome"
+                            className={`px-2 py-0.5 rounded-md font-semibold inline-block ${
+                              isChosenOptionCorrect
+                                ? 'text-emerald-800 bg-emerald-100/90'
+                                : 'text-rose-800 bg-rose-100'
+                            }`}
+                          >
+                            {outcomeMessage[answerOutcome]}
                           </span>
+                        )}
+                        {!isChosenOptionCorrect && mixUp && (
+                          <p className="mt-1.5" data-testid="mix-up-note">
+                            You often mix this up with <strong>{mixUp}</strong>. We&apos;ll keep
+                            testing the two together.
+                          </p>
                         )}
                       </div>
                     </div>

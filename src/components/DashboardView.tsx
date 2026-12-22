@@ -12,7 +12,12 @@ import {
   History,
 } from 'lucide-react';
 import { VocabWord } from '../data/vocabList.ts';
-import { WordProgress, UserStats, calculateDashboardMetrics } from '../utils/srsEngine.ts';
+import {
+  WordProgress,
+  UserStats,
+  calculateDashboardMetrics,
+  calculateMemoryMetrics,
+} from '../utils/srsEngine.ts';
 import { TestSessionResult } from '../utils/storage.ts';
 import { WeeklyMasteryChart } from './WeeklyMasteryChart.tsx';
 import { getDailyGoalProgress } from '../utils/dailyGoal.ts';
@@ -58,6 +63,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const learnedTotal = metrics.inProgressCount + metrics.masteredCount;
   const dailyGoal = getDailyGoalProgress(stats);
+  const memory = calculateMemoryMetrics(progressMap);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-6 space-y-8">
@@ -301,7 +307,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* Card 4: Syllabus Retired */}
+        {/* Card 4: Syllabus Mastered */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
             <span className="text-xl sm:text-2xl font-bold text-[#0B192C] tabular-nums tracking-tight">
@@ -312,9 +318,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
           <div className="mt-3">
-            <p className="text-xs sm:text-sm font-semibold text-slate-900">Syllabus Retired</p>
+            <p className="text-xs sm:text-sm font-semibold text-slate-900">Syllabus Mastered</p>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 tabular-nums">
-              {metrics.masteredCount} words passed 3-trial check
+              {metrics.masteredCount} words remembered at 3 spaced reviews
             </p>
           </div>
         </div>
@@ -421,24 +427,57 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="text-lg sm:text-xl font-bold text-[#0B192C] mt-1 block tabular-nums">
               {metrics.reviewingCount}
             </span>
-            <span className="text-[11px] text-slate-500">1–2 correct streaks</span>
+            <span className="text-[11px] text-slate-500">1–2 of 3 spaced reviews</span>
           </div>
 
           <div className="bg-slate-50/80 rounded-xl p-3.5 border border-slate-200/80">
-            <span className="text-[11px] font-medium text-emerald-700 block">Stage 4: Retired</span>
+            <span className="text-[11px] font-medium text-emerald-700 block">Stage 4: Mastered</span>
             <span className="text-lg sm:text-xl font-bold text-[#0B192C] mt-1 block tabular-nums">
               {metrics.masteredCount}
             </span>
-            <span className="text-[11px] text-slate-500">3/3 verified trials</span>
+            <span className="text-[11px] text-slate-500">Checked again over time</span>
           </div>
         </div>
+
+        {/* Memory: what's due, what was forgotten, what came back */}
+        <dl
+          data-testid="memory-metrics"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs text-slate-600"
+        >
+          {[
+            {
+              label: 'Reviews due today',
+              value: memory.dueReviews + memory.dueRetentionChecks,
+              note: `${memory.dueRetentionChecks} memory checks on mastered words`,
+            },
+            { label: 'Due in the next 7 days', value: memory.dueWithinWeek, note: 'Already scheduled' },
+            {
+              label: 'Times forgotten',
+              value: memory.lapses,
+              note: `${memory.recovering} still being relearned`,
+            },
+            {
+              label: 'Times recovered',
+              value: memory.recoveries,
+              note: 'Remembered again later',
+            },
+          ].map(({ label, value, note }) => (
+            <div key={label} className="rounded-xl p-3.5 border border-slate-200/80">
+              <dt className="text-[11px] font-medium text-slate-500">{label}</dt>
+              <dd className="text-lg sm:text-xl font-bold text-[#0B192C] mt-1 tabular-nums">
+                {value}
+              </dd>
+              <dd className="text-[11px] text-slate-500">{note}</dd>
+            </div>
+          ))}
+        </dl>
 
         <div className="bg-slate-50/90 px-4 py-3 rounded-xl border border-slate-200/70 flex items-start gap-2.5 text-xs text-slate-600">
           <Target className="w-4 h-4 text-[#0B192C] shrink-0 mt-0.5" aria-hidden="true" />
           <p className="leading-relaxed">
-            <strong className="text-slate-900">Retention Principle:</strong> Missed words remain
-            active and reappear across distinct academic sentences until answered correctly three
-            times in a row.
+            <strong className="text-slate-900">Retention Principle:</strong> Missed words
+            come back next session. Words you know return after about 1, 3 and 7 days, then at
+            longer and longer gaps. Words you find hard come back sooner.
           </p>
         </div>
       </section>
@@ -470,7 +509,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <p className="text-sm font-semibold text-slate-900">No sessions completed yet</p>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
               Finish any practice set or 2-minute sprint to see your session accuracy, question
-              counts, and retired words logged here.
+              counts, and mastered words logged here.
             </p>
             <div className="pt-1">
               <button
@@ -523,7 +562,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </span>
                     {session.masteredWords && session.masteredWords.length > 0 && (
                       <span className="text-[11px] text-emerald-700 font-semibold block tabular-nums">
-                        +{session.masteredWords.length} retired
+                        +{session.masteredWords.length} mastered
                       </span>
                     )}
                   </div>

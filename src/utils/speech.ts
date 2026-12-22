@@ -101,5 +101,5 @@ export function speakWord(word: string): void {
 
 /** Text for reading a sentence-completion passage aloud without giving away the answer. */
 export function getSpeakableBlankedSentence(blankedSentence: string): string {
-  return blankedSentence.replace(/_{3,}/g, 'blank');
+  return blankedSentence.replace(/\b(a)\(n\) (?=_{3,})/gi, '$1 ').replace(/_{3,}/g, 'blank');
 }

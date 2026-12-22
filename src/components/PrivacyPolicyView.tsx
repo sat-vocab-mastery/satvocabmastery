@@ -132,9 +132,11 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </div>
           <p className="text-sm text-slate-700 leading-relaxed">
             Optional Firebase Analytics is <strong>disabled by default</strong> and never loads
-            unless you explicitly opt in. If you do, it records anonymous usage events such as page
-            views, completed practice sessions, and whether account invitations were shown, clicked,
-            or dismissed, to help us improve the site. Furthermore, all application typography (Plus Jakarta Sans
+            unless you explicitly opt in. If you do, it records usage events such as page views,
+            completed practice sessions, which answer choices were picked, and whether account
+            invitations were shown, clicked, or dismissed, to help us improve the site. If you are
+            signed in, these events are linked to your account&apos;s random ID, never to your name
+            or email. Furthermore, all application typography (Plus Jakarta Sans
             and Newsreader) is self-hosted directly within the app bundle—so loading pages never
             transmits your IP address to external Google Fonts servers.
           </p>

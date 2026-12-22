@@ -58,8 +58,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
             Targeted sentence completions, words-in-context passages, and disciplined error
-            retention. Every missed word stays in active rotation until verified across three
-            consecutive academic contexts.
+            retention. Words return at growing gaps, sooner if you find them hard, so you still know
+            them on test day.
           </p>
 
           {/* Centered Action Cluster */}

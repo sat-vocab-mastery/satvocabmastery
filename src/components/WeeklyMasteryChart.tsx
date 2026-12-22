@@ -42,7 +42,7 @@ function useElementWidth<T extends HTMLElement>(): [React.RefObject<T | null>, n
 
 function describeDay(item: DailyChartDatum): string {
   if (item.sessions === 0) return `${item.fullDate}: no sessions completed`;
-  return `${item.fullDate}: ${item.sessions} session${item.sessions === 1 ? '' : 's'}, ${item.correctAnswers} of ${item.totalQuestions} correct (${item.accuracy}%), ${item.wordsRetired} word${item.wordsRetired === 1 ? '' : 's'} retired`;
+  return `${item.fullDate}: ${item.sessions} session${item.sessions === 1 ? '' : 's'}, ${item.correctAnswers} of ${item.totalQuestions} correct (${item.accuracy}%), ${item.wordsRetired} word${item.wordsRetired === 1 ? '' : 's'} mastered`;
 }
 
 /** Hand-drawn SVG chart: replaces a ~450 kB charting library for one small weekly chart. */
@@ -119,7 +119,7 @@ const WeeklySvgChart: React.FC<{
           role="img"
           aria-label={
             view === 'overview'
-              ? 'Bar chart of questions practiced and words retired per day, with a line for daily accuracy'
+              ? 'Bar chart of questions practiced and words mastered per day, with a line for daily accuracy'
               : 'Line chart of daily accuracy percentage over the last 7 days'
           }
           className="block overflow-visible"
@@ -315,7 +315,7 @@ const WeeklySvgChart: React.FC<{
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-slate-500">Words retired</span>
+                    <span className="text-slate-500">Words mastered</span>
                     <span className="font-semibold text-emerald-700">{active.wordsRetired}</span>
                   </div>
                 </>
@@ -368,7 +368,7 @@ export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
             </h2>
           </div>
           <p className="text-xs text-slate-500">
-            Last 7 days of test sessions · Questions practiced, words retired, and daily accuracy
+            Last 7 days of test sessions · Questions practiced, words mastered, and daily accuracy
           </p>
         </div>
 
@@ -389,7 +389,7 @@ export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
                 ·
               </span>
               <span>
-                <strong className="text-emerald-700">{summary.totalRetiredWeek}</strong> retired
+                <strong className="text-emerald-700">{summary.totalRetiredWeek}</strong> mastered
               </span>
             </div>
           )}
@@ -432,7 +432,7 @@ export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
               No practice sessions recorded in the last 7 days
             </p>
             <p className="text-xs text-slate-500 mt-1 max-w-sm">
-              Complete a quick session to track your daily question volume, retired words, and
+              Complete a quick session to track your daily question volume, mastered words, and
               accuracy trend.
             </p>
             <button
@@ -457,7 +457,7 @@ export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600" />
-              <span>Words retired</span>
+              <span>Words mastered</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-0.5 rounded-full bg-[#0B192C]" />

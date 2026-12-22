@@ -72,9 +72,9 @@ test('generated questions spread the correct answer evenly across A–D', () => 
   }
 });
 
-test('distractors: same part of speech, and same tier whenever enough exist', () => {
+test('rule-based distractors (fallback): same part of speech, and same tier whenever enough exist', () => {
   for (const word of VOCAB_LIST) {
-    const picks = getDistractorWords(word, VOCAB_LIST, { random: seededRandom(7) });
+    const picks = getDistractorWords(word, VOCAB_LIST, { random: seededRandom(7), ignoreReviewed: true });
     assert.equal(picks.length, 3, word.word);
     for (const p of picks) assert.equal(p.pos, word.pos, `${word.word} -> ${p.word}`);
     const sameTierPool = VOCAB_LIST.filter(
@@ -89,7 +89,7 @@ test('distractors: same part of speech, and same tier whenever enough exist', ()
   }
 });
 
-test('distractors: a hard word falls back to medium before high', () => {
+test('rule-based distractors (fallback): a hard word falls back to medium before high', () => {
   const hardNoun = VOCAB_LIST.find((w) => w.tier === 'hard' && w.pos === 'n.')!;
   const pool: VocabWord[] = [
     hardNoun,
@@ -99,7 +99,7 @@ test('distractors: a hard word falls back to medium before high', () => {
     { ...hardNoun, id: 'h1', word: 'Hone', tier: 'high', definition: 'delta piece' },
     { ...hardNoun, id: 'h2', word: 'Htwo', tier: 'high', definition: 'echo unit' },
   ];
-  const picks = getDistractorWords(hardNoun, pool, { random: seededRandom(3) });
+  const picks = getDistractorWords(hardNoun, pool, { random: seededRandom(3), ignoreReviewed: true });
   assert.deepEqual(
     picks.map((p) => p.tier),
     ['medium', 'medium', 'medium'],
@@ -111,7 +111,7 @@ test('words-in-context: wrong definitions are usually about as long as the right
   let total = 0;
   for (const word of VOCAB_LIST) {
     const picks = getDistractorWords(word, VOCAB_LIST, {
-      matchDefinitionLength: true,
+      matchDefinitionLength: true, ignoreReviewed: true,
       random: seededRandom(11),
     });
     for (const p of picks) {

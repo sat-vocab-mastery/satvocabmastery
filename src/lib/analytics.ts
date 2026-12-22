@@ -7,7 +7,9 @@ export type StudyAnalyticsEvent =
   | 'sign_up_completed'
   | 'signup_prompt_shown'
   | 'signup_prompt_clicked'
-  | 'signup_prompt_dismissed';
+  | 'signup_prompt_dismissed'
+  | 'distractor_result'
+  | 'review_result';
 
 export type AnalyticsEventParams = Record<string, string | number | boolean>;
 

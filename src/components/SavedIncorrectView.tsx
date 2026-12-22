@@ -82,9 +82,8 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
             </div>
           </div>
           <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-            Per the SAT retention rule, whenever you miss a question, that word is never retired. It
-            stays in this recovery deck and will be re-tested across different sentence contexts
-            until you score 3 consecutive correct answers.
+            Words you miss stay in this deck and come back in different sentences. A word leaves once
+            you get it right at three reviews in a row, spread over several days.
           </p>
         </div>
 
@@ -205,7 +204,7 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
                       </span>
                       <span>
                         Recovery streak:{' '}
-                        <strong className="text-slate-800">{consecutive}/3 correct</strong>
+                        <strong className="text-slate-800">{consecutive}/3 reviews</strong>
                       </span>
                     </div>
 
