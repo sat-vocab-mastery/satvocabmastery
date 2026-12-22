@@ -2,7 +2,13 @@
  * Clamp and clean data before it is written to Firestore, mirroring the bounds
  * enforced by firestore.rules so a write is never rejected for being out of range.
  */
-import type { WordProgress, UserStats } from './srsEngine.ts';
+import {
+  MAX_EASE,
+  MAX_INTERVAL_DAYS,
+  MIN_EASE,
+  type WordProgress,
+  type UserStats,
+} from './srsEngine.ts';
 import type { TestSessionResult } from './storage.ts';
 
 export const MAX_DISPLAY_NAME_LENGTH = 80;
@@ -77,6 +83,15 @@ export function sanitizeHistoryForCloud(history: TestSessionResult[] = []): Test
     }));
 }
 
+function sanitizeConfusions(confusions: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(confusions)
+      .filter(([word]) => /^[a-z]{1,40}$/.test(word))
+      .slice(0, 6)
+      .map(([word, times]) => [word, clampInt(times, 1, 10_000, 1)]),
+  );
+}
+
 export function sanitizeProgressForCloud(
   progress: Record<string, WordProgress>,
 ): Record<string, WordProgress> {
@@ -105,6 +120,23 @@ export function sanitizeProgressForCloud(
         ? { lastSentenceIndex: clampInt(item.lastSentenceIndex, 0, 20, 0) }
         : {}),
       ...(typeof item.bookmarked === 'boolean' ? { bookmarked: item.bookmarked } : {}),
+      ...(typeof item.ease === 'number' && Number.isFinite(item.ease)
+        ? { ease: Math.max(MIN_EASE, Math.min(MAX_EASE, item.ease)) }
+        : {}),
+      ...(typeof item.intervalDays === 'number'
+        ? { intervalDays: clampInt(item.intervalDays, 0, MAX_INTERVAL_DAYS, 0) }
+        : {}),
+      ...(typeof item.lapses === 'number' ? { lapses: clampInt(item.lapses, 0, 10_000, 0) } : {}),
+      ...(typeof item.recoveries === 'number'
+        ? { recoveries: clampInt(item.recoveries, 0, 10_000, 0) }
+        : {}),
+      ...(typeof item.recovering === 'boolean' ? { recovering: item.recovering } : {}),
+      ...(typeof item.retentionPasses === 'number'
+        ? { retentionPasses: clampInt(item.retentionPasses, 0, 10_000, 0) }
+        : {}),
+      ...(item.confusions && typeof item.confusions === 'object'
+        ? { confusions: sanitizeConfusions(item.confusions) }
+        : {}),
       ...(item.lastErrorContext
         ? {
             lastErrorContext: {

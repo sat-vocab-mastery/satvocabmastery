@@ -20,6 +20,20 @@ export interface WordProgress {
     timestamp: number;
   };
   bookmarked?: boolean;
+  /** How easily this student remembers this word (1.3 hard … 3.0 easy, starts at 2.5) */
+  ease?: number;
+  /** Current gap between reviews, in days (0 while relearning) */
+  intervalDays?: number;
+  /** Times the student missed a word they had previously got right */
+  lapses?: number;
+  /** Times a forgotten word was remembered again at a later, spaced review */
+  recoveries?: number;
+  /** Forgotten and not yet remembered at a spaced review */
+  recovering?: boolean;
+  /** Retention checks passed since the word was last mastered */
+  retentionPasses?: number;
+  /** Glossary words picked by mistake for this one → how often */
+  confusions?: Record<string, number>;
 }
 
 export interface UserStats {
@@ -34,6 +48,63 @@ export interface UserStats {
 }
 
 export const MASTERY_CONSECUTIVE_REQUIRED = 3;
+
+export const DEFAULT_EASE = 2.5;
+export const MIN_EASE = 1.3;
+export const MAX_EASE = 3.0;
+const EASE_GAIN = 0.1;
+const EASE_LOSS = 0.25;
+/** Days until the next review after the 1st, 2nd and 3rd spaced success, for a word of average ease */
+export const LEARNING_STEPS_DAYS = [1, 3, 7];
+export const MAX_INTERVAL_DAYS = 180;
+/** Share of a session set aside for checking mastered words that are due */
+export const RETENTION_CHECK_SHARE = 0.2;
+const MAX_CONFUSIONS = 6;
+/** A study day runs until 4 am, so a late-night session doesn't count as "tomorrow" */
+const DAY_ROLLOVER_HOUR = 4;
+
+/** Start of the study day `days` days after `now`, so a "1 day" review is ready any time tomorrow. */
+export function getReviewDay(now: number, days: number): number {
+  const d = new Date(now);
+  if (d.getHours() < DAY_ROLLOVER_HOUR) d.setDate(d.getDate() - 1);
+  d.setDate(d.getDate() + days);
+  d.setHours(DAY_ROLLOVER_HOUR, 0, 0, 0);
+  return d.getTime();
+}
+
+/**
+ * When a word is next due. Words mastered before retention checks existed have no
+ * date, so they are due a week after they were last answered.
+ */
+export function getDueAt(p: WordProgress): number {
+  if (p.status === 'learning') return 0;
+  if (typeof p.nextReviewAt === 'number') return p.nextReviewAt;
+  if (p.status === 'mastered' && p.lastTestedAt) {
+    return getReviewDay(p.lastTestedAt, LEARNING_STEPS_DAYS[2]);
+  }
+  return 0;
+}
+
+export function isDue(p: WordProgress, now: number = Date.now()): boolean {
+  return getDueAt(p) <= now;
+}
+
+/**
+ * Gap before the next review. The first three steps are 1, 3 and 7 days, stretched or
+ * shortened by the word's ease; after that each gap is the previous one times the ease.
+ */
+export function getNextIntervalDays(
+  successes: number,
+  ease: number,
+  previousIntervalDays: number,
+): number {
+  const previous = Math.max(0, previousIntervalDays);
+  const raw =
+    successes <= LEARNING_STEPS_DAYS.length
+      ? (LEARNING_STEPS_DAYS[Math.max(1, successes) - 1] * ease) / DEFAULT_EASE
+      : previous * ease;
+  return Math.min(MAX_INTERVAL_DAYS, Math.max(1, previous + 1, Math.round(raw)));
+}
 
 export function getLocalDateString(date: Date = new Date()): string {
   const year = date.getFullYear();
@@ -136,21 +207,48 @@ export function applySessionToStats(
   };
 }
 
+export interface AnswerDetails {
+  questionType: 'sentence-completion' | 'words-in-context';
+  questionText: string;
+  userAnswer: string;
+  correctAnswer: string;
+  /** Glossary word behind the choice the student picked */
+  chosenWord?: string;
+  /** Which of the word's sentences was shown, so the next review uses another */
+  sentenceIndex?: number;
+}
+
+function addConfusion(
+  confusions: Record<string, number> | undefined,
+  chosenWord: string,
+): Record<string, number> {
+  const key = chosenWord.toLowerCase();
+  const next = { ...(confusions || {}), [key]: (confusions?.[key] || 0) + 1 };
+  const entries = Object.entries(next);
+  if (entries.length <= MAX_CONFUSIONS) return next;
+  // Keep the newest mix-up plus the most frequent others
+  const others = entries.filter(([k]) => k !== key).sort((x, y) => y[1] - x[1]);
+  return Object.fromEntries([[key, next[key]], ...others.slice(0, MAX_CONFUSIONS - 1)]);
+}
+
 /**
- * Handle answering a question for a word.
- * If incorrect: drops to 'learning', resets consecutive correct, increases error count.
- * If correct: advances consecutive correct, transitions to 'reviewing' then 'mastered' (retired).
+ * Update a word after an answer.
+ *
+ * Wrong: back to "learning", progress toward mastery resets, the word gets harder
+ * (lower ease, so shorter gaps from now on) and returns next session. If it had been
+ * answered correctly before, that counts as forgetting it.
+ *
+ * Correct and due: moves one step forward and the gap grows. The third spaced success
+ * is mastery; later successes are retention checks with ever longer gaps.
+ *
+ * Correct but early: counted as practice only. Nothing advances, because repeating a
+ * word minutes later doesn't show it will be remembered.
  */
 export function recordAnswer(
   current: WordProgress | undefined,
   wordId: string,
   isCorrect: boolean,
-  errorDetails?: {
-    questionType: 'sentence-completion' | 'words-in-context';
-    questionText: string;
-    userAnswer: string;
-    correctAnswer: string;
-  },
+  details?: AnswerDetails,
   now: number = Date.now(),
 ): WordProgress {
   const existing: WordProgress = current || {
@@ -161,75 +259,170 @@ export function recordAnswer(
     timesIncorrect: 0,
     consecutiveCorrect: 0,
   };
-
-  const timesTested = existing.timesTested + 1;
+  const ease = existing.ease ?? DEFAULT_EASE;
+  const answered: WordProgress = {
+    ...existing,
+    timesTested: existing.timesTested + 1,
+    lastTestedAt: now,
+    ...(details?.sentenceIndex !== undefined ? { lastSentenceIndex: details.sentenceIndex } : {}),
+  };
 
   if (!isCorrect) {
-    // Incorrect: Never retire, drop to learning, reset streak
+    const forgot = existing.consecutiveCorrect > 0;
     return {
-      ...existing,
+      ...answered,
       status: 'learning',
-      timesTested,
       timesIncorrect: existing.timesIncorrect + 1,
       consecutiveCorrect: 0,
-      lastTestedAt: now,
-      // review very soon (immediate priority)
-      nextReviewAt: now + 60 * 1000,
-      lastErrorContext: errorDetails
+      ease: Math.max(MIN_EASE, roundEase(ease - EASE_LOSS)),
+      intervalDays: 0,
+      nextReviewAt: now,
+      retentionPasses: 0,
+      ...(forgot ? { lapses: (existing.lapses || 0) + 1, recovering: true } : {}),
+      ...(details?.chosenWord
+        ? { confusions: addConfusion(existing.confusions, details.chosenWord) }
+        : {}),
+      lastErrorContext: details
         ? {
-            ...errorDetails,
+            questionType: details.questionType,
+            questionText: details.questionText,
+            userAnswer: details.userAnswer,
+            correctAnswer: details.correctAnswer,
             timestamp: now,
           }
         : existing.lastErrorContext,
     };
-  } else {
-    // Correct
-    const consecutive = existing.consecutiveCorrect + 1;
-    let newStatus: WordStatus = existing.status;
-
-    if (consecutive >= MASTERY_CONSECUTIVE_REQUIRED) {
-      newStatus = 'mastered'; // Retired from active review queue
-    } else {
-      newStatus = 'reviewing';
-    }
-
-    // Spaced intervals: 1st correct -> 15 min, 2nd correct -> 4 hours, 3rd -> mastered
-    const intervalMs = consecutive === 1 ? 15 * 60 * 1000 : 4 * 60 * 60 * 1000;
-
-    return {
-      ...existing,
-      status: newStatus,
-      timesTested,
-      timesCorrect: existing.timesCorrect + 1,
-      consecutiveCorrect: consecutive,
-      lastTestedAt: now,
-      nextReviewAt: newStatus === 'mastered' ? undefined : now + intervalMs,
-    };
   }
+
+  const timesCorrect = existing.timesCorrect + 1;
+  if (existing.consecutiveCorrect > 0 && !isDue(existing, now)) {
+    return { ...answered, timesCorrect };
+  }
+
+  const wasMastered = existing.status === 'mastered';
+  const successes = existing.consecutiveCorrect + 1;
+  const newEase = Math.min(MAX_EASE, roundEase(ease + EASE_GAIN));
+  const previousInterval = existing.intervalDays ?? (wasMastered ? LEARNING_STEPS_DAYS[2] : 0);
+  const intervalDays = getNextIntervalDays(successes, newEase, previousInterval);
+  // The 2nd success in a row comes at least a day after the 1st: the word was truly remembered
+  const recovered = Boolean(existing.recovering) && successes >= 2;
+
+  return {
+    ...answered,
+    status: successes >= MASTERY_CONSECUTIVE_REQUIRED ? 'mastered' : 'reviewing',
+    timesCorrect,
+    consecutiveCorrect: successes,
+    ease: newEase,
+    intervalDays,
+    nextReviewAt: getReviewDay(now, intervalDays),
+    ...(wasMastered ? { retentionPasses: (existing.retentionPasses || 0) + 1 } : {}),
+    ...(recovered ? { recoveries: (existing.recoveries || 0) + 1, recovering: false } : {}),
+  };
+}
+
+function roundEase(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export type AnswerOutcome =
+  | 'mastered'
+  | 'retained'
+  | 'recovered'
+  | 'advanced'
+  | 'practiced-early'
+  | 'forgotten'
+  | 'missed';
+
+/** What an answer meant for the student's memory of the word (for feedback and analytics). */
+export function getAnswerOutcome(
+  before: WordProgress | undefined,
+  after: WordProgress,
+  isCorrect: boolean,
+): AnswerOutcome {
+  if (!isCorrect) return (after.lapses || 0) > (before?.lapses || 0) ? 'forgotten' : 'missed';
+  if (before && after.consecutiveCorrect === before.consecutiveCorrect) return 'practiced-early';
+  if (before?.status === 'mastered') return 'retained';
+  if (after.status === 'mastered') return 'mastered';
+  return (after.recoveries || 0) > (before?.recoveries || 0) ? 'recovered' : 'advanced';
+}
+
+/** "today", "tomorrow", "in 6 days", "in 3 months" */
+export function describeNextReview(p: WordProgress, now: number = Date.now()): string {
+  const due = getDueAt(p);
+  if (due <= now) return 'today';
+  const today = getReviewDay(now, 0);
+  const days = Math.max(1, Math.round((due - today) / 86_400_000));
+  if (days === 1) return 'tomorrow';
+  if (days < 60) return `in ${days} days`;
+  return `in ${Math.round(days / 30)} months`;
+}
+
+/** The wrong answer this student picks most often for a word, if they've picked it at least twice. */
+export function getTopConfusion(p: WordProgress | undefined): string | null {
+  const top = Object.entries(p?.confusions || {}).sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] >= 2 ? top[0] : null;
+}
+
+export interface MemoryMetrics {
+  dueReviews: number;
+  dueRetentionChecks: number;
+  dueWithinWeek: number;
+  lapses: number;
+  recoveries: number;
+  /** Words forgotten and not yet recovered */
+  recovering: number;
+}
+
+/** Forgetting, recovery and upcoming reviews across all words, for the dashboard. */
+export function calculateMemoryMetrics(
+  progressMap: Record<string, WordProgress>,
+  now: number = Date.now(),
+): MemoryMetrics {
+  const m: MemoryMetrics = {
+    dueReviews: 0,
+    dueRetentionChecks: 0,
+    dueWithinWeek: 0,
+    lapses: 0,
+    recoveries: 0,
+    recovering: 0,
+  };
+  const weekEnd = getReviewDay(now, 7);
+  for (const p of Object.values(progressMap)) {
+    if (!p) continue;
+    m.lapses += p.lapses || 0;
+    m.recoveries += p.recoveries || 0;
+    if (p.recovering) m.recovering += 1;
+    if (p.status === 'unseen') continue;
+    if (isDue(p, now)) {
+      if (p.status === 'mastered') m.dueRetentionChecks += 1;
+      else m.dueReviews += 1;
+    } else if (getDueAt(p) <= weekEnd) {
+      m.dueWithinWeek += 1;
+    }
+  }
+  return m;
 }
 
 /**
- * Choose the next sentence index for a word, ensuring it changes between reviews
+ * Choose the next sentence for a word. Starts at random, then cycles, so three
+ * reviews in a row always use three different sentences.
  */
 export function getNextSentenceIndex(availableSentencesCount: number, lastIndex?: number): number {
   if (availableSentencesCount <= 1) return 0;
   if (lastIndex === undefined || lastIndex === null) {
     return Math.floor(Math.random() * availableSentencesCount);
   }
-  // Guarantee a different sentence
-  const next =
-    (lastIndex + 1 + Math.floor(Math.random() * (availableSentencesCount - 1))) %
-    availableSentencesCount;
-  return next;
+  return (lastIndex + 1) % availableSentencesCount;
 }
 
 /**
- * Filter and prioritize words for the active review queue.
- * Prioritizes:
- * 1. Saved incorrect / learning words (urgently needs retesting)
- * 2. Due reviewing words
- * 3. Unseen words
- * Excludes already retired/mastered words unless practice mode explicitly includes them.
+ * Pick the words for a session, in this order:
+ * 1. Missed words (most-missed first)
+ * 2. Words whose review is due (most overdue first, relative to their gap)
+ * 3. Mastered words due for a retention check: about one question in five is kept for them
+ * 4. New words
+ * 5. Only if there is nothing else: more retention checks, then words not due yet
+ * Mastered words that aren't due stay out unless `includeMastered` is set.
  */
 export function selectNextWordsQueue(
   allWords: VocabWord[],
@@ -239,59 +432,71 @@ export function selectNextWordsQueue(
     tier?: 'all' | 'high' | 'medium' | 'hard';
     onlyIncorrect?: boolean;
     includeMastered?: boolean;
+    now?: number;
   } = {},
 ): VocabWord[] {
-  let pool = allWords;
-
-  if (options.tier && options.tier !== 'all') {
-    pool = pool.filter((w) => w.tier === options.tier);
-  }
+  const now = options.now ?? Date.now();
+  const pool =
+    options.tier && options.tier !== 'all'
+      ? allWords.filter((w) => w.tier === options.tier)
+      : allWords;
 
   if (options.onlyIncorrect) {
-    // Return words that have an unresolved incorrect attempt or status == 'learning'
     return pool
       .filter((w) => {
         const p = progressMap[w.id];
-        return p && (p.status === 'learning' || p.timesIncorrect > 0);
+        return p && p.status !== 'mastered' && (p.status === 'learning' || p.timesIncorrect > 0);
       })
-      .sort((a, b) => {
-        const pA = progressMap[a.id];
-        const pB = progressMap[b.id];
-        return (pB?.timesIncorrect || 0) - (pA?.timesIncorrect || 0);
-      })
+      .sort(
+        (a, b) =>
+          (progressMap[b.id]?.timesIncorrect || 0) - (progressMap[a.id]?.timesIncorrect || 0),
+      )
       .slice(0, count);
   }
 
-  // Active queue sorting:
-  // Weight formula:
-  // - Learning / Missed: score 1000 + timesIncorrect * 10
-  // - Reviewing: score 500 (higher if past due)
-  // - Unseen: score 100
-  // - Mastered (retired): score 0 (omitted unless includeMastered is true)
-  const now = Date.now();
-  const scored = pool
-    .map((w) => {
-      const p = progressMap[w.id];
-      if (!p || p.status === 'unseen') {
-        return { word: w, score: 100 + Math.random() * 50 };
-      }
-      if (p.status === 'learning') {
-        return { word: w, score: 1000 + p.timesIncorrect * 50 + Math.random() * 20 };
-      }
-      if (p.status === 'reviewing') {
-        const isDue = p.nextReviewAt ? p.nextReviewAt <= now : true;
-        return { word: w, score: isDue ? 600 + Math.random() * 20 : 300 };
-      }
-      if (p.status === 'mastered') {
-        return { word: w, score: options.includeMastered ? 50 : -1 };
-      }
-      return { word: w, score: 0 };
-    })
-    .filter((item) => item.score >= 0);
+  type Ranked = { word: VocabWord; rank: number };
+  const missed: Ranked[] = [];
+  const dueReviews: Ranked[] = [];
+  const dueChecks: Ranked[] = [];
+  const unseen: Ranked[] = [];
+  const notDue: Ranked[] = [];
+  const notDueMastered: Ranked[] = [];
 
-  scored.sort((a, b) => b.score - a.score);
+  for (const word of pool) {
+    const p = progressMap[word.id];
+    const jitter = Math.random();
+    if (!p || p.status === 'unseen') {
+      unseen.push({ word, rank: jitter });
+    } else if (p.status === 'learning') {
+      missed.push({ word, rank: p.timesIncorrect + jitter * 0.5 });
+    } else if (isDue(p, now)) {
+      const gapMs = Math.max(1, p.intervalDays || 1) * 86_400_000;
+      const overdue = (now - getDueAt(p)) / gapMs;
+      (p.status === 'mastered' ? dueChecks : dueReviews).push({
+        word,
+        rank: overdue + jitter * 0.1,
+      });
+    } else {
+      // Soonest due first
+      (p.status === 'mastered' ? notDueMastered : notDue).push({ word, rank: -getDueAt(p) });
+    }
+  }
+  for (const group of [missed, dueReviews, dueChecks, unseen, notDue, notDueMastered]) {
+    group.sort((a, b) => b.rank - a.rank);
+  }
 
-  return scored.slice(0, count).map((item) => item.word);
+  const reserved = Math.min(dueChecks.length, Math.floor(count * RETENTION_CHECK_SHARE));
+  const urgent = [...missed, ...dueReviews].slice(0, count - reserved);
+  return [
+    ...urgent,
+    ...dueChecks.slice(0, reserved),
+    ...unseen,
+    ...dueChecks.slice(reserved),
+    ...notDue,
+    ...(options.includeMastered ? notDueMastered : []),
+  ]
+    .slice(0, count)
+    .map((r) => r.word);
 }
 
 /**

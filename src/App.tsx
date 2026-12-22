@@ -136,7 +136,7 @@ const TAB_SEO_META: Record<ActiveTab, { title: string; description: string }> = 
   incorrect: {
     title: 'Saved Errors Review Deck – WordHone',
     description:
-      'Review and drill your missed SAT vocabulary words across fresh academic sentences until you achieve three consecutive correct answers.',
+      'Review and drill your missed SAT vocabulary words across fresh academic sentences until you remember them at three spaced reviews.',
   },
   directory: {
     title: '386 SAT Vocabulary Glossary – High, Medium & Hard Tiers',

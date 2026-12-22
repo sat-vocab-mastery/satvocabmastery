@@ -37,7 +37,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "definition": "to shorten or condense",
     "sentences": [
       "The publisher decided to abridge the massive three-volume biography into a single accessible paperback.",
-      "Legal scholars argued that the proposed legislation would unfairly abridge citizens' constitutional rights.",
+      "The radio producer asked the playwright to abridge the two-hour script so that it would fit a forty-minute broadcast.",
       "To fit the stringent time limit of the academic conference, she had to abridge her presentation."
     ]
   },
@@ -180,9 +180,9 @@ export const VOCAB_LIST: VocabWord[] = [
     "tier": "high",
     "definition": "expressing ideas clearly",
     "sentences": [
-      "The student was praised for his ability to articulate complex quantum mechanics concepts in simple terms.",
-      "The prime minister proved to be an exceptionally articulate spokesperson during international trade summits.",
-      "Under examination, the witness failed to articulate why her testimony contradicted the security footage."
+      "The student was so articulate that she could explain quantum mechanics clearly to a room of ten-year-olds.",
+      "The prime minister proved to be an exceptionally articulate spokesperson, laying out complex trade terms so plainly that every delegate understood.",
+      "Under examination, the usually articulate witness could not find the words to explain why her testimony contradicted the security footage."
     ]
   },
   {
@@ -217,7 +217,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "definition": "severely simple; stern",
     "sentences": [
       "The monastery's austere stone corridors and sparse furnishings reflected the monks' ascetic devotion.",
-      "Confronting a budget deficit, the university enacted austere austerity measures, halting all faculty travel.",
+      "Confronting a budget deficit, the university adopted an austere spending plan, halting all faculty travel and catered events.",
       "The painter was known for an austere aesthetic that rejected vibrant pigments in favor of muted greys."
     ]
   },
@@ -447,7 +447,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "sentences": [
       "The bright crimson banner looked conspicuous against the pale limestone facade of the courthouse.",
       "Wearing a neon cycling jacket in the dim fog made the courier immediately conspicuous to oncoming drivers.",
-      "A single empty chair at the head of the banquet table was conspicuous to every guest in the hall."
+      "A single empty chair at the head of the banquet table was so conspicuous that every guest noticed it at once."
     ]
   },
   {
@@ -817,7 +817,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "tier": "high",
     "definition": "ambiguous; evasive",
     "sentences": [
-      "Pressed to state whether she supported the tax hike, the spokesperson offered an equivocal reply that pleased neither side.",
+      "Pressed to state whether she supported the tax hike, the spokesperson offered an equivocal reply that left both sides guessing.",
       "Because the test results were equivocal—showing mild improvement in half the patients and none in the rest—further trials were ordered.",
       "Diplomats intentionally drafted an equivocal clause so each government could interpret the commitment differently."
     ]
@@ -1263,7 +1263,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "sentences": [
       "Securing reliable chilled storage proved to be the pivotal breakthrough that allowed vaccines to reach remote clinics.",
       "Historians regard the invention of movable type as a pivotal turning point in the spread of literacy.",
-      "Her calm testimony during the afternoon hearing played a pivotal role in reshaping the committee's final vote."
+      "Her calm testimony during the afternoon hearing proved pivotal: three committee members changed their votes because of it."
     ]
   },
   {
@@ -1345,7 +1345,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "tier": "high",
     "definition": "very deep or intense",
     "sentences": [
-      "Reading the astronomer's essays at sixteen had a profound influence on her decision to pursue astrophysics.",
+      "Reading the astronomer's essays at sixteen had such a profound influence on her that she changed schools to study astrophysics.",
       "A profound silence settled over the concert hall as the violinist held the final delicate note.",
       "The invention of antibiotics brought a profound transformation in global life expectancy."
     ]
@@ -1733,7 +1733,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "definition": "likely to change suddenly",
     "sentences": [
       "Because global oil prices remain notoriously volatile, airlines often lock in fuel contracts months ahead.",
-      "Chemists store the volatile solvent in chilled glass bottles so it will not evaporate or ignite.",
+      "With tempers flaring on both sides, negotiators warned that the volatile standoff could erupt into violence at any moment.",
       "Fans worried about the coach's volatile temper, which swung unpredictably from cheerful praise to furious outbursts."
     ]
   },
@@ -1805,7 +1805,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "definition": "a natural liking",
     "sentences": [
       "Even as a young child sorting pebbles by color, Maya showed a strong affinity for geological classification.",
-      "Because both composers drew inspiration from Appalachian folk ballads, their chamber pieces share a natural stylistic affinity.",
+      "Long before he trained as a sommelier, Theo had a natural affinity for subtle aromas, lingering happily in his grandmother's spice pantry.",
       "Volunteers at the marine sanctuary often develop a deep affinity for sea otters after months of rehabilitation work."
     ]
   },
@@ -2249,7 +2249,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "definition": "disagreement; conflict",
     "sentences": [
       "Disagreements over backstage lighting budgets sowed brief discord among the theater's normally united directors.",
-      "An out-of-tune cello introduced jarring discord into the string quartet's rehearsal.",
+      "A dispute over rehearsal times introduced bitter discord into the once-friendly string quartet.",
       "To resolve discord on the editorial board, the publisher introduced transparent criteria for selecting cover stories."
     ]
   },
@@ -2414,7 +2414,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "word": "Endure",
     "pos": "v.",
     "tier": "medium",
-    "definition": "to continue; to last",
+    "definition": "to last or continue, especially through hardship",
     "sentences": [
       "Granite aqueducts built by Roman engineers have managed to endure earthquakes and floods for nearly two millennia.",
       "Arctic foxes must endure subzero gales for months while hunting beneath thick snowpack.",
@@ -2525,7 +2525,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "definition": "to invent or make up",
     "sentences": [
       "Investigative reporters uncovered leaked emails proving the lab technician chose to fabricate safety test scores.",
-      "Using precision laser cutters, aerospace machinists fabricate titanium brackets accurate to fractions of a millimeter.",
+      "Historians later proved that the explorer had chosen to fabricate whole chapters of his travel diary without ever leaving port.",
       "Caught without homework, the nervous student tried to fabricate an elaborate story about a power outage."
     ]
   },
@@ -2741,7 +2741,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "definition": "about to happen; looming",
     "sentences": [
       "Boarded shop windows and empty grocery aisles signaled the coastal town's preparation for the impending hurricane.",
-      "Rather than panic over the impending audit, the accountant organized every quarterly ledger calmly.",
+      "With the impending audit only three days away, the accountant calmly organized every quarterly ledger.",
       "Silent birds and suddenly still air often warn hikers of an impending afternoon thunderstorm."
     ]
   },
@@ -2777,7 +2777,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "definition": "something suggested but not stated",
     "sentences": [
       "Though the memo never named the supplier directly, its clear implication was that delayed shipments caused the recall.",
-      "Astronomers immediately grasped the profound implication of liquid-water plumes erupting from Saturn's icy moon.",
+      "When the coach benched her top scorer without saying a word, the implication was obvious to everyone on the team.",
       "By rejecting every compromise clause, the committee left viewers with the unmistakable implication that talks had collapsed."
     ]
   },
@@ -2898,7 +2898,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "sentences": [
       "What sounded like an innocuous scheduling question turned out to conceal a major disagreement over clinic funding.",
       "Though the garden snake looked menacing when coiled, biologists assured campers that the nonvenomous reptile was completely innocuous.",
-      "Reviewers combed through every line of code to make sure no innocuous formatting update broke mobile checkout."
+      "What looked like an innocuous formatting update ended up breaking the entire mobile checkout page."
     ]
   },
   {
@@ -2993,7 +2993,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "definition": "profitable",
     "sentences": [
       "Selling heirloom saffron bulbs abroad became a far more lucrative enterprise for village growers than cultivating wheat.",
-      "She turned down a lucrative corporate consulting contract in order to run a small public watershed institute.",
+      "She turned down a lucrative corporate consulting contract, giving up nearly triple her salary to run a small public watershed institute.",
       "Once specialty coffee roasting caught on locally, repairing commercial espresso boilers proved surprisingly lucrative."
     ]
   },
@@ -3127,7 +3127,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "definition": "outdated; no longer used",
     "sentences": [
       "High-speed fiber lines and cloud storage rendered floppy disks utterly obsolete within a single generation.",
-      "Updating municipal fire codes made several obsolete wooden-shingle specifications illegal for new downtown roofs.",
+      "Once the fire code was updated, the old wooden-shingle specifications became obsolete, and builders stopped using them.",
       "Although digital thermostats made dial gauges largely obsolete, vintage watchmakers still prize mechanical precision."
     ]
   },
@@ -3376,10 +3376,10 @@ export const VOCAB_LIST: VocabWord[] = [
     "word": "Prominent",
     "pos": "adj.",
     "tier": "medium",
-    "definition": "important or famous",
+    "definition": "important or famous; standing out clearly",
     "sentences": [
       "Standing at the center of the harbor plaza, the bronze astrolabe forms a prominent landmark visible from every ferry dock.",
-      "Three prominent oceanographers co-signed the open letter urging tighter limits on deep-sea mining.",
+      "Three prominent oceanographers, all well known far beyond their field, co-signed the open letter urging tighter limits on deep-sea mining.",
       "Noticeable mineral veins trace a prominent white band diagonally across the dark slate cliff."
     ]
   },
@@ -3488,7 +3488,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "sentences": [
       "With automatic cloud backups saving every keystroke, keeping a second manual flash-drive copy on the same desk felt redundant.",
       "Editors cut the paragraph's final line because repeating the birth date three times was clearly redundant.",
-      "Aviation designers include redundant hydraulic pumps not as clutter, but as crucial safeguards if a primary pump fails."
+      "Because the new sensor already logs every temperature reading, the nightly handwritten chart became redundant and was dropped."
     ]
   },
   {
@@ -3632,7 +3632,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "sentences": [
       "Hauling fifty-pound packs up four thousand vertical feet of granite stairs made for a strenuous morning climb.",
       "Physical therapists cautioned recovering knees against strenuous sprints during the first six weeks after surgery.",
-      "Despite strenuous objections from shipping lobbyists, the harbor council passed strict ballast-water filters."
+      "Despite months of strenuous objections from shipping lobbyists, who packed every hearing, the harbor council passed strict ballast-water filters."
     ]
   },
   {
@@ -3920,7 +3920,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "tier": "hard",
     "definition": "cheerful eagerness; speed",
     "sentences": [
-      "When volunteers were asked to help test the new telescope dome at midnight, the astronomy interns accepted with unmistakable alacrity.",
+      "Asked to help test the new telescope dome at midnight, the astronomy interns accepted with unmistakable alacrity, racing up the hill before anyone could change their minds.",
       "Moved by the urgent storm bulletin, neighboring firefighters responded with remarkable alacrity, arriving fully geared in twelve minutes.",
       "Unlike hesitant commuters, the energetic rescue dog bounded onto the ferry ramp with cheerful alacrity."
     ]
@@ -4330,7 +4330,7 @@ export const VOCAB_LIST: VocabWord[] = [
     "sentences": [
       "The parsimonious executive refused to approve even basic ergonomic office chairs for his hardworking programming staff.",
       "Despite his immense wealth, the miser lived a parsimonious existence in an unheated flat.",
-      "Critics charged that the municipal administration was overly parsimonious when funding public libraries and parks."
+      "Critics charged that the municipal administration was overly parsimonious, leaving public libraries and parks to scrape by on almost nothing."
     ]
   },
   {

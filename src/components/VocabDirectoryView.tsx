@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { VocabWord } from '../data/vocabList.ts';
-import { WordProgress } from '../utils/srsEngine.ts';
+import { WordProgress, describeNextReview } from '../utils/srsEngine.ts';
 import { speakWord } from '../utils/speech.ts';
 
 interface VocabDirectoryViewProps {
@@ -301,11 +301,11 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
                     {status === 'mastered' ? (
                       <span className="text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md text-2xs font-semibold flex items-center gap-1 border border-slate-200">
                         <CheckCircle2 className="w-3 h-3 text-brand-700" />
-                        Retired
+                        Next check {p ? describeNextReview(p) : 'today'}
                       </span>
                     ) : status === 'reviewing' ? (
                       <span className="text-brand-800 bg-brand-50 px-2 py-0.5 rounded-md text-2xs font-semibold border border-brand-200">
-                        {consecutive}/3 correct
+                        {consecutive}/3 · {p ? describeNextReview(p) : 'today'}
                       </span>
                     ) : status === 'learning' ? (
                       <span className="text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md text-2xs font-semibold flex items-center gap-1 border border-slate-200">

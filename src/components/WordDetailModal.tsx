@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { X, Volume2, Play, BookOpen } from 'lucide-react';
 import { VocabWord } from '../data/vocabList.ts';
-import { WordProgress } from '../utils/srsEngine.ts';
+import { WordProgress, describeNextReview, getTopConfusion } from '../utils/srsEngine.ts';
 import { speakWord } from '../utils/speech.ts';
 
 interface WordDetailModalProps {
@@ -84,7 +84,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               <span className="text-xs text-slate-500">
                 Status:{''}
                 <strong className="capitalize text-slate-800">
-                  {status === 'mastered' ? 'Mastered (Retired)' : status}
+                  {status === 'mastered' ? 'Mastered' : status}
                 </strong>
               </span>
             </div>
@@ -158,7 +158,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                     : 'bg-slate-50 border-slate-200 text-slate-600'
                 }`}
               >
-                4. Mastered (Retired)
+                4. Mastered
               </div>
             </div>
 
@@ -167,6 +167,19 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               <span className="text-emerald-600">Correct: {progress?.timesCorrect || 0}</span>
               <span className="text-rose-600">Missed: {progress?.timesIncorrect || 0}</span>
             </div>
+            {progress && status !== 'unseen' && (
+              <p className="text-xs text-slate-600 mt-2" data-testid="word-memory">
+                Next review: <strong>{describeNextReview(progress)}</strong>
+                {(progress.lapses || 0) > 0 &&
+                  ` · Forgotten ${progress.lapses}×, recovered ${progress.recoveries || 0}×`}
+                {getTopConfusion(progress) && (
+                  <>
+                    {' '}
+                    · Often mixed up with <strong>{getTopConfusion(progress)}</strong>
+                  </>
+                )}
+              </p>
+            )}
           </div>
 
           {/* Varied Contextual SAT Sentences */}
